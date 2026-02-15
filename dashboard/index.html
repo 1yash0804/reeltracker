@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reel Tracker — Results Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #12121a;
+      --bg-card: #1a1a2e;
+      --bg-card-hover: #22223a;
+      --accent: #e040fb;
+      --accent-glow: rgba(224, 64, 251, 0.3);
+      --accent-secondary: #7c4dff;
+      --text-primary: #f0f0f5;
+      --text-secondary: #8888aa;
+      --text-muted: #55556a;
+      --border: #2a2a3e;
+      --gradient-1: linear-gradient(135deg, #e040fb 0%, #7c4dff 100%);
+      --gradient-2: linear-gradient(135deg, #ff6090 0%, #e040fb 50%, #7c4dff 100%);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background blobs */
+    .bg-blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(100px);
+      opacity: 0.15;
+      pointer-events: none;
+      z-index: 0;
+      animation: blobFloat 20s ease-in-out infinite;
+    }
+
+    .bg-blob-1 {
+      width: 500px;
+      height: 500px;
+      background: var(--accent);
+      top: -100px;
+      right: -100px;
+    }
+
+    .bg-blob-2 {
+      width: 400px;
+      height: 400px;
+      background: var(--accent-secondary);
+      bottom: -50px;
+      left: -50px;
+      animation-delay: -7s;
+    }
+
+    .bg-blob-3 {
+      width: 300px;
+      height: 300px;
+      background: #ff6090;
+      top: 50%;
+      left: 50%;
+      animation-delay: -14s;
+    }
+
+    @keyframes blobFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      25% { transform: translate(30px, -50px) scale(1.1); }
+      50% { transform: translate(-20px, 30px) scale(0.95); }
+      75% { transform: translate(40px, 20px) scale(1.05); }
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .header-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      display: inline-block;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .header h1 {
+      font-size: 36px;
+      font-weight: 800;
+      background: var(--gradient-2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+
+    .header p {
+      color: var(--text-secondary);
+      font-size: 16px;
+      font-weight: 400;
+    }
+
+    /* Stats Bar */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+      box-shadow: 0 8px 32px var(--accent-glow);
+    }
+
+    .stat-value {
+      font-size: 36px;
+      font-weight: 800;
+      background: var(--gradient-1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 4px;
+      font-weight: 500;
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 80px 24px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border);
+      border-radius: 20px;
+    }
+
+    .empty-state .icon {
+      font-size: 64px;
+      margin-bottom: 20px;
+      opacity: 0.5;
+    }
+
+    .empty-state h3 {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .empty-state p {
+      color: var(--text-secondary);
+      font-size: 15px;
+      max-width: 400px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    .empty-state code {
+      background: var(--bg-secondary);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--accent);
+    }
+
+    /* Reel card grid */
+    .reel-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .reel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .reel-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--gradient-1);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .reel-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3), 0 4px 20px var(--accent-glow);
+    }
+
+    .reel-card:hover::before {
+      opacity: 1;
+    }
+
+    .reel-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--gradient-1);
+      font-size: 13px;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 16px;
+    }
+
+    .reel-link {
+      display: block;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      word-break: break-all;
+      line-height: 1.5;
+      transition: color 0.2s ease;
+      margin-bottom: 12px;
+    }
+
+    .reel-link:hover {
+      color: #f06dff;
+    }
+
+    .reel-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .reel-meta svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0.6;
+    }
+
+    .open-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 16px;
+      padding: 8px 18px;
+      background: rgba(224, 64, 251, 0.1);
+      border: 1px solid rgba(224, 64, 251, 0.2);
+      border-radius: 10px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .open-btn:hover {
+      background: rgba(224, 64, 251, 0.2);
+      border-color: var(--accent);
+      transform: scale(1.02);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .stats-bar {
+        grid-template-columns: 1fr;
+      }
+      .reel-grid {
+        grid-template-columns: 1fr;
+      }
+      .header h1 {
+        font-size: 28px;
+      }
+    }
+
+    /* Fade in animation */
+    .fade-in {
+      animation: fadeInUp 0.5s ease forwards;
+      opacity: 0;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .footer {
+      text-align: center;
+      margin-top: 60px;
+      padding: 20px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .footer a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Background blobs -->
+  <div class="bg-blob bg-blob-1"></div>
+  <div class="bg-blob bg-blob-2"></div>
+  <div class="bg-blob bg-blob-3"></div>
+
+  <div class="container">
+    <!-- Header -->
+    <div class="header fade-in">
+      <div class="header-icon">🎯</div>
+      <h1>Reel Tracker</h1>
+      <p id="subtitle">Loading results...</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-bar fade-in" style="animation-delay: 0.1s;" id="stats-bar">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-total">—</div>
+        <div class="stat-label">Reels Found</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-latest">—</div>
+        <div class="stat-label">Latest Scan</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-first">—</div>
+        <div class="stat-label">First Found</div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div id="results-container"></div>
+
+    <!-- Footer -->
+    <div class="footer">
+      Built with 💜 — Reel Tracker
+    </div>
+  </div>
+
+  <script>
+    async function loadResults() {
+      try {
+        const res = await fetch('/api/results');
+        const data = await res.json();
+        renderResults(data);
+      } catch (err) {
+        document.getElementById('results-container').innerHTML = `
+          <div class="empty-state fade-in">
+            <div class="icon">😵</div>
+            <h3>Could not load results</h3>
+            <p>Make sure the dashboard server is running with <code>npm run dashboard</code></p>
+          </div>
+        `;
+      }
+    }
+
+    function renderResults(reels) {
+      const subtitle = document.getElementById('subtitle');
+      const totalStat = document.getElementById('stat-total');
+      const latestStat = document.getElementById('stat-latest');
+      const firstStat = document.getElementById('stat-first');
+      const container = document.getElementById('results-container');
+
+      if (!reels || reels.length === 0) {
+        subtitle.textContent = 'No reels found yet. Run the tracker first!';
+        totalStat.textContent = '0';
+        latestStat.textContent = '—';
+        firstStat.textContent = '—';
+        container.innerHTML = `
+          <div class="empty-state fade-in">
+            <div class="icon">🎬</div>
+            <h3>No results yet</h3>
+            <p>Run <code>npm start</code> first to scan reels, then come back here to see what your special someone liked!</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Stats
+      subtitle.textContent = `Found ${reels.length} reels liked by your special someone 💝`;
+      totalStat.textContent = reels.length;
+
+      const dates = reels.map(r => new Date(r.foundAt));
+      const latest = new Date(Math.max(...dates));
+      const first = new Date(Math.min(...dates));
+      latestStat.textContent = latest.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      firstStat.textContent = first.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+      // Render cards (newest first)
+      const sorted = [...reels].reverse();
+      container.innerHTML = `<div class="reel-grid">
+        ${sorted.map((reel, i) => `
+          <div class="reel-card fade-in" style="animation-delay: ${Math.min(i * 0.05, 0.8)}s;">
+            <div class="reel-number">${reels.length - i}</div>
+            <a href="${reel.url}" target="_blank" rel="noopener" class="reel-link">${reel.url}</a>
+            <div class="reel-meta">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 6v6l4 2"/>
+              </svg>
+              ${new Date(reel.foundAt).toLocaleString()}
+            </div>
+            <a href="${reel.url}" target="_blank" rel="noopener" class="open-btn">
+              Open in Instagram
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M7 17L17 7M17 7H7M17 7v10"/>
+              </svg>
+            </a>
+          </div>
+        `).join('')}
+      </div>`;
+    }
+
+    loadResults();
+  </script>
+</body>
+</html>
